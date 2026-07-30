@@ -1,0 +1,6 @@
+apiVersion: v2
+name: openhands-dashboard-pack
+description: OpenHands-native operational dashboards for Enterprise installations
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

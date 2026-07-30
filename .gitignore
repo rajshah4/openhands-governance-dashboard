@@ -4,6 +4,7 @@ __pycache__/
 *.so
 .Python
 venv/
+.venv/
 .env
 
 # Data files (regenerated at runtime)
@@ -13,6 +14,10 @@ sample_events.json
 full_events.json
 server.log
 conversations_cache.json
+web/dist/
+web/node_modules/
+*.tsbuildinfo
+.pytest_cache/
 
 # IDE
 .vscode/

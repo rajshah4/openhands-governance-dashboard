@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "openhands-dashboard-pack.fullname" . }}
+  labels:
+    {{- include "openhands-dashboard-pack.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "openhands-dashboard-pack.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "openhands-dashboard-pack.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: dashboard
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: OPENHANDS_BASE_URL
+              value: {{ required "openhands.baseUrl is required" .Values.openhands.baseUrl | quote }}
+            - name: OPENHANDS_VERSION
+              value: {{ .Values.openhands.version | quote }}
+            - name: OPENHANDS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "openhands.existingSecret is required" .Values.openhands.existingSecret }}
+                  key: {{ .Values.openhands.apiKeySecretKey }}
+          ports:
+            - name: http
+              containerPort: 12000
+          readinessProbe:
+            httpGet:
+              path: /api/dashboard/v1/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/dashboard/v1/health
+              port: http
+            periodSeconds: 20
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
+      tolerations:
+        {{- toYaml .Values.tolerations | nindent 8 }}

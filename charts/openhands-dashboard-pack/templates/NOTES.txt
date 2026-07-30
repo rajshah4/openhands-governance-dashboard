@@ -1,0 +1,9 @@
+OpenHands Dashboard Pack is available inside the cluster at:
+
+  http://{{ include "openhands-dashboard-pack.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+
+For a local preview:
+
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ include "openhands-dashboard-pack.fullname" . }} 12000:{{ .Values.service.port }}
+
+Then open http://127.0.0.1:12000.
