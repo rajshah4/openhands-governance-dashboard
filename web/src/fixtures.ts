@@ -10,7 +10,8 @@ export const demoOverview: Overview = {
     kind: "demo-fixture",
     base_url: "https://app.replicated.example.com",
     openhands_version: "0.24.0",
-    partial: false
+    partial: false,
+    unavailable_run_histories: 0
   },
   summary: {
     automations_total: 8,
@@ -46,6 +47,7 @@ export const demoOverview: Overview = {
         conversation_id: "conv-release-104",
         error_category: "integration"
       },
+      run_history_available: true,
       last_success_at: minutesAgo(600),
       run_count: 14,
       success_rate: 0.43,
@@ -92,6 +94,7 @@ export const demoOverview: Overview = {
         conversation_id: "conv-pr-88",
         error_category: "agent"
       },
+      run_history_available: true,
       last_success_at: minutesAgo(180),
       run_count: 22,
       success_rate: 0.77,
@@ -119,6 +122,7 @@ export const demoOverview: Overview = {
         conversation_id: "conv-triage-65",
         error_category: null
       },
+      run_history_available: true,
       last_success_at: minutesAgo(90),
       run_count: 18,
       success_rate: 0.94,
@@ -146,6 +150,7 @@ export const demoOverview: Overview = {
         conversation_id: `healthy-conv-${index}`,
         error_category: null
       },
+      run_history_available: true,
       last_success_at: minutesAgo(65 + index * 20),
       run_count: 8 + index,
       success_rate: 1,
@@ -165,6 +170,7 @@ export const demoOverview: Overview = {
       health: "never_run",
       trigger: { type: "event", source: "linear", event: "Issue" },
       last_run: null,
+      run_history_available: true,
       last_success_at: null,
       run_count: 0,
       success_rate: null,
@@ -181,6 +187,7 @@ export const demoOverview: Overview = {
       health: "paused" as const,
       trigger: { type: "cron", schedule: "0 9 * * 1", timezone: "UTC" },
       last_run: null,
+      run_history_available: true,
       last_success_at: null,
       run_count: 0,
       success_rate: null,

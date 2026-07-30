@@ -190,13 +190,28 @@ class AutomationAdapter:
         ]
         rows = []
         all_runs: list[dict[str, Any]] = []
+        unavailable_run_histories = 0
         for definition in definitions:
             automation_id = str(definition.get("id") or "")
             if not automation_id:
                 continue
-            runs = self.list_runs(automation_id)
+            run_history_available = True
+            try:
+                runs = self.list_runs(automation_id)
+            except AutomationAdapterError:
+                # Keep the fleet visible when one history endpoint is temporarily
+                # unavailable. The API error is intentionally not exposed.
+                runs = []
+                run_history_available = False
+                unavailable_run_histories += 1
             all_runs.extend(runs)
-            rows.append(self._normalize_definition(definition, runs))
+            rows.append(
+                self._normalize_definition(
+                    definition,
+                    runs,
+                    run_history_available=run_history_available,
+                )
+            )
 
         priority = {
             "failing": 0,
@@ -207,14 +222,22 @@ class AutomationAdapter:
             "paused": 5,
         }
         rows.sort(key=lambda row: (priority.get(row["health"], 6), row["name"].lower()))
-        overview = self._build_overview(rows, all_runs)
+        overview = self._build_overview(
+            rows,
+            all_runs,
+            unavailable_run_histories=unavailable_run_histories,
+        )
         with self._lock:
             self._cached_at = time.monotonic()
             self._cached_overview = overview
         return {**overview, "cache": {"hit": False}}
 
     def _normalize_definition(
-        self, definition: dict[str, Any], runs: list[dict[str, Any]]
+        self,
+        definition: dict[str, Any],
+        runs: list[dict[str, Any]],
+        *,
+        run_history_available: bool = True,
     ) -> dict[str, Any]:
         normalized_runs = [self._normalize_run(run) for run in runs]
         normalized_runs.sort(key=lambda run: run["started_at"] or "", reverse=True)
@@ -229,7 +252,11 @@ class AutomationAdapter:
             if run["duration_seconds"] is not None
         ]
         enabled = bool(definition.get("enabled", True))
-        health = self._health(enabled, normalized_runs, success_rate)
+        health = (
+            self._health(enabled, normalized_runs, success_rate)
+            if run_history_available
+            else ("paused" if not enabled else "degraded")
+        )
         recent_error = next(
             (run["error_category"] for run in normalized_runs if run["error_category"]),
             None,
@@ -245,6 +272,7 @@ class AutomationAdapter:
             "created_at": definition.get("created_at"),
             "updated_at": definition.get("updated_at"),
             "last_run": normalized_runs[0] if normalized_runs else None,
+            "run_history_available": run_history_available,
             "last_success_at": next(
                 (
                     run["completed_at"] or run["started_at"]
@@ -326,6 +354,8 @@ class AutomationAdapter:
         self,
         rows: list[dict[str, Any]],
         all_runs: list[dict[str, Any]],
+        *,
+        unavailable_run_histories: int = 0,
     ) -> dict[str, Any]:
         health_counts = Counter(row["health"] for row in rows)
         normalized_runs = [self._normalize_run(run) for run in all_runs]
@@ -345,7 +375,8 @@ class AutomationAdapter:
                 "kind": "openhands-automation-api",
                 "base_url": self.config.openhands_base_url,
                 "openhands_version": self.config.openhands_version,
-                "partial": False,
+                "partial": unavailable_run_histories > 0,
+                "unavailable_run_histories": unavailable_run_histories,
             },
             "summary": {
                 "automations_total": len(rows),

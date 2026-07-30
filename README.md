@@ -71,7 +71,14 @@ Open `http://127.0.0.1:12000`. A redacted UI-only preview is available at
 cd web && npm run build
 ```
 
-## Container
+## Optional deployment packaging
+
+Docker and Helm are not required for development or for connecting the
+dashboard to an OpenHands instance. They are included only to make the finished
+dashboard portable across Replicated/Kubernetes installations. Use the local
+development flow above while building and evaluating dashboards.
+
+### Container
 
 ```bash
 docker build -t openhands-dashboard-pack:dev .
@@ -82,7 +89,7 @@ docker run --rm -p 12000:12000 \
   openhands-dashboard-pack:dev
 ```
 
-## Helm
+### Helm
 
 Create the credential as a Kubernetes Secret; do not put it in `values.yaml`.
 

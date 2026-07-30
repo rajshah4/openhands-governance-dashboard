@@ -117,3 +117,38 @@ def test_overview_contract_is_normalized_and_redacted():
     assert run["error_category"] == "timeout"
     assert "error_detail" not in run
     assert "api_key" not in str(overview).lower()
+
+
+class PartiallyFailingSession(FakeSession):
+    def get(self, url, **kwargs):
+        if url.endswith("/api/automation/v1"):
+            response = super().get(url, **kwargs)
+            response.payload["items"].append(
+                {
+                    "id": "automation-2",
+                    "name": "Unavailable history",
+                    "enabled": True,
+                    "trigger": {"type": "cron", "schedule": "0 0 * * *"},
+                }
+            )
+            return response
+        if "automation-2/runs" in url:
+            import requests
+
+            response = requests.Response()
+            response.status_code = 503
+            raise requests.HTTPError(response=response)
+        return super().get(url, **kwargs)
+
+
+def test_one_failed_run_history_marks_overview_partial():
+    overview = AutomationAdapter(
+        config(), session=PartiallyFailingSession()
+    ).overview()
+    assert overview["source"]["partial"] is True
+    assert overview["source"]["unavailable_run_histories"] == 1
+    unavailable = next(
+        row for row in overview["automations"] if row["id"] == "automation-2"
+    )
+    assert unavailable["run_history_available"] is False
+    assert unavailable["health"] == "degraded"

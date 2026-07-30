@@ -31,6 +31,7 @@ export interface Automation {
   model?: string | null;
   timeout_seconds?: number | null;
   last_run: Run | null;
+  run_history_available: boolean;
   last_success_at: string | null;
   run_count: number;
   success_rate: number | null;
@@ -49,6 +50,7 @@ export interface Overview {
     base_url: string;
     openhands_version: string;
     partial: boolean;
+    unavailable_run_histories: number;
   };
   summary: {
     automations_total: number;

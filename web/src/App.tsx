@@ -294,7 +294,10 @@ export function App() {
 
         {isDemo && <div className="banner banner--demo">Previewing redacted demonstration data.</div>}
         {overview?.source.partial && (
-          <div className="banner">Some connectors are unavailable. Values may be incomplete.</div>
+          <div className="banner">
+            Run history is unavailable for {overview.source.unavailable_run_histories} automation
+            {overview.source.unavailable_run_histories === 1 ? "" : "s"}. Fleet totals are partial.
+          </div>
         )}
 
         {error ? (
