@@ -12,7 +12,13 @@ from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
-from dashboard_pack import AutomationAdapter, AutomationAdapterError, DashboardConfig
+from dashboard_pack import (
+    AutomationAdapter,
+    AutomationAdapterError,
+    DashboardConfig,
+    GovernanceAdapter,
+    GovernanceAdapterError,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent
 WEB_DIST_DIR = ROOT_DIR / "web" / "dist"
@@ -21,6 +27,7 @@ WEB_ROOT = WEB_DIST_DIR if WEB_DIST_DIR.exists() else LEGACY_STATIC_DIR
 
 dashboard_config = DashboardConfig.from_env()
 automation_adapter = AutomationAdapter(dashboard_config)
+governance_adapter = GovernanceAdapter(dashboard_config)
 
 app = Flask(__name__, static_folder=str(WEB_ROOT), static_url_path="")
 if dashboard_config.cors_origins:
@@ -541,6 +548,32 @@ def dashboard_automations():
         return jsonify(
             {
                 "error": "automation_source_unavailable",
+                "message": str(exc),
+                "source": dashboard_config.public_dict(),
+            }
+        ), 503
+
+
+@app.route('/api/dashboard/v1/<view>')
+def dashboard_governance_view(view):
+    """Return a normalized, redacted governance dashboard contract."""
+    handlers = {
+        "usage": governance_adapter.usage,
+        "projects": governance_adapter.projects,
+        "organizations": governance_adapter.organizations,
+        "security": governance_adapter.security,
+        "platform": governance_adapter.platform,
+    }
+    handler = handlers.get(view)
+    if handler is None:
+        return jsonify({"error": "dashboard_not_found"}), 404
+    force = request.args.get("refresh") == "true"
+    try:
+        return jsonify(handler(force=force))
+    except GovernanceAdapterError as exc:
+        return jsonify(
+            {
+                "error": "governance_source_unavailable",
                 "message": str(exc),
                 "source": dashboard_config.public_dict(),
             }

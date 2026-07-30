@@ -8,6 +8,12 @@ conversation content.
 - Raw automation error details are reduced to a small category.
 - Prompts, model responses, source code, and runtime session keys are not part
   of the Automation Operations response.
+- Conversation contracts whitelist operational metadata and never return
+  `session_api_key`, organization contact details, sandbox credentials, or
+  organization-level agent settings.
+- Contributor identifiers are replaced with ranked, anonymous labels.
+- Security events are inspected server-side. Raw commands, observations, and
+  event payloads are not returned to the browser.
 - Cross-origin browser access is disabled unless an administrator explicitly
   configures `DASHBOARD_CORS_ORIGINS`.
 - The Helm workload does not mount a Kubernetes service-account token and runs
@@ -30,8 +36,8 @@ organization's ingress authentication or SSO layer.
 
 ## Security signals
 
-Regex matches and model-provided risk labels are heuristic **signals**. They are
-not verified policy decisions, blocked actions, or audit evidence. An
+Pattern matches and model-provided risk labels are heuristic **signals**. They
+are not verified policy decisions, blocked actions, or audit evidence. An
 authoritative security dashboard requires structured policy events generated
 independently of the model.
 

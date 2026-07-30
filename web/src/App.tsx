@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { demoOverview } from "./fixtures";
+import { GovernanceDashboard } from "./GovernanceDashboard";
+import {
+  dashboardViewFromHash,
+  Sidebar,
+  type DashboardView
+} from "./Navigation";
 import type { Automation, Health, Overview, Run } from "./types";
 
 const healthLabels: Record<Health, string> = {
@@ -196,6 +202,7 @@ function Drawer({
 }
 
 export function App() {
+  const [activeView, setActiveView] = useState<DashboardView>(dashboardViewFromHash);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -227,8 +234,14 @@ export function App() {
   }
 
   useEffect(() => {
-    void load();
+    const updateView = () => setActiveView(dashboardViewFromHash());
+    window.addEventListener("hashchange", updateView);
+    return () => window.removeEventListener("hashchange", updateView);
   }, []);
+
+  useEffect(() => {
+    if (activeView === "automations") void load();
+  }, [activeView]);
 
   const triggerOptions = useMemo(
     () =>
@@ -256,26 +269,13 @@ export function App() {
     ["failing", "degraded", "never_run"].includes(item.health)
   );
 
+  if (activeView !== "automations") {
+    return <GovernanceDashboard view={activeView} />;
+  }
+
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand__mark" aria-hidden="true">OH</div>
-          <div><strong>OpenHands</strong><span>Enterprise</span></div>
-        </div>
-        <nav aria-label="Dashboard navigation">
-          <a className="nav-item" href="#"><span>⌂</span>Overview</a>
-          <a className="nav-item nav-item--active" href="#"><span>↻</span>Automations</a>
-          <a className="nav-item" href="#"><span>◫</span>Usage &amp; cost<em>Soon</em></a>
-          <a className="nav-item" href="#"><span>◇</span>Projects<em>Soon</em></a>
-          <a className="nav-item" href="#"><span>♡</span>Platform<em>Soon</em></a>
-          <a className="nav-item" href="#"><span>⌾</span>Security<em>Soon</em></a>
-        </nav>
-        <div className="sidebar__footer">
-          <span className="source-dot" />
-          <div><strong>Dashboard pack</strong><span>Compatibility preview</span></div>
-        </div>
-      </aside>
+      <Sidebar active="automations" />
 
       <main>
         <header className="page-header">

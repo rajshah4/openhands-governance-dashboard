@@ -2,13 +2,23 @@
 
 An installable, OpenHands-native operations and governance dashboard for OpenHands Enterprise.
 
-> **Compatibility preview:** the new Automation Operations vertical slice targets
-> OpenHands Enterprise `0.24.0`. The original Overview, Operations, and Security
-> prototype remains available while it is migrated behind the normalized adapter.
+> **Compatibility preview:** the dashboard pack is live-validated against
+> OpenHands Enterprise `0.24.0` on Replicated Embedded Cluster. The original
+> prototype routes remain available while consumers migrate to the normalized,
+> redacted `/api/dashboard/v1/*` contracts.
 
-## Automation Operations MVP
+## Dashboard pack
 
-The first dashboard answers a narrow operational question: **which automations
+The OpenHands-native navigation includes:
+
+- **Automation health** — failures, reliability, schedules, and run investigation
+- **Usage & cost** — conversation volume, model spend, tokens, and 30-day trends
+- **Project economics** — repository-level cost, activity, models, and contributors
+- **Organizations** — workspace inventory and anonymized adoption
+- **Security signals** — a redacted risky-action review queue
+- **Platform health** — application readiness, service checks, sandboxes, and stale work
+
+Automation health answers a narrow operational question: **which automations
 need attention right now?**
 
 - Fleet health: healthy, degraded, failing, running, paused, and never run
@@ -29,13 +39,13 @@ in an existing operations stack.
 ## Architecture
 
 ```text
-OpenHands Automation API
-          │ read only
-          ▼
-dashboard_pack/automation_adapter.py
-          │ normalized, redacted JSON
-          ▼
-React + TypeScript OpenHands-native UI
+OpenHands Automation + V1 App APIs
+               │ read only
+               ▼
+automation_adapter.py + governance_adapter.py
+               │ normalized, redacted JSON
+               ▼
+React + TypeScript OpenHands-native dashboard pack
 ```
 
 The legacy Flask routes are retained during migration. New product routes use
@@ -127,8 +137,11 @@ should isolate the secret to this workload and restrict network access.
 
 - The adapter performs one bounded run-history request per automation.
 - “Silent” schedule detection awaits a supported next-run or schedule-state field.
-- The security prototype reports heuristic **signals**, not verified violations.
-- Organization, project cost, platform health, and security dashboards remain on the roadmap.
+- The security dashboard reports heuristic **signals**, not verified violations.
+- Security review samples eight recent conversations to keep the 0.24.0
+  per-conversation event API within an interactive response time.
+- Contributor labels are anonymized; the current API contract does not expose
+  a dashboard-specific identity-safe member dimension.
 - The Helm chart currently exposes a ClusterIP service; ingress and SSO integration are deployment-specific.
 
 ## Screenshots
@@ -170,7 +183,8 @@ Operations observability is included in the dashboard and surfaces background-jo
 ## Governance Capabilities
 
 ### Security Risk Levels
-Every agent action is tagged with a security risk level:
+Where an event contains a structured risk label, the dashboard counts it.
+Command metadata is also classified into heuristic review levels:
 - **HIGH** - Requires review (data exfiltration, privilege escalation)
 - **MEDIUM** - Monitored (file modifications, terminal commands, external APIs)
 - **LOW** - Standard operations (read-only actions, browser navigation)
@@ -219,7 +233,18 @@ Open http://localhost:12000 in your browser.
 
 ## API Endpoints
 
-### Overview APIs
+### Dashboard pack APIs
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/dashboard/v1/automations` | Automation fleet health and redacted run history |
+| `GET /api/dashboard/v1/usage` | Conversation, token, model, and cost aggregates |
+| `GET /api/dashboard/v1/projects` | Repository-level activity and project economics |
+| `GET /api/dashboard/v1/organizations` | Whitelisted workspace inventory and anonymized adoption |
+| `GET /api/dashboard/v1/security` | Redacted risky-action signals from a bounded recent sample |
+| `GET /api/dashboard/v1/platform` | Application, API, and sandbox health |
+| `GET /api/dashboard/v1/health` | Secret-free adapter readiness and compatibility |
+
+### Legacy prototype APIs
 | Endpoint | Description |
 |----------|-------------|
 | `GET /api/stats` | Aggregated governance statistics |
