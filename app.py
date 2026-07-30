@@ -8,14 +8,31 @@ import time
 import requests
 from datetime import datetime
 from collections import defaultdict
+from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
-app = Flask(__name__, static_folder='static')
-CORS(app)
+from dashboard_pack import AutomationAdapter, AutomationAdapterError, DashboardConfig
 
-API_BASE = "https://app.all-hands.dev"
-API_KEY = os.environ.get("OH_API_KEY")
+ROOT_DIR = Path(__file__).resolve().parent
+WEB_DIST_DIR = ROOT_DIR / "web" / "dist"
+LEGACY_STATIC_DIR = ROOT_DIR / "static"
+WEB_ROOT = WEB_DIST_DIR if WEB_DIST_DIR.exists() else LEGACY_STATIC_DIR
+
+dashboard_config = DashboardConfig.from_env()
+automation_adapter = AutomationAdapter(dashboard_config)
+
+app = Flask(__name__, static_folder=str(WEB_ROOT), static_url_path="")
+if dashboard_config.cors_origins:
+    CORS(
+        app,
+        resources={
+            r"/api/dashboard/*": {"origins": list(dashboard_config.cors_origins)}
+        },
+    )
+
+API_BASE = dashboard_config.openhands_base_url
+API_KEY = dashboard_config.api_key
 BACKGROUND_TRIGGERS = {"automation", "resolver", "slack"}
 CACHE_TTL_SECONDS = 300
 MAX_FETCH_RETRIES = 3
@@ -53,9 +70,14 @@ def get_headers():
 
 
 def persist_conversation_cache(convos):
-    """Persist conversation cache to disk for cold-start fallback."""
+    """Persist a credential-free legacy cache for cold-start fallback."""
+    safe_conversations = []
+    for conversation in convos:
+        safe_conversation = dict(conversation)
+        safe_conversation.pop("session_api_key", None)
+        safe_conversations.append(safe_conversation)
     payload = {
-        "conversations": convos,
+        "conversations": safe_conversations,
         "last_fetch": datetime.now().isoformat(),
     }
     try:
@@ -487,7 +509,42 @@ def compute_stats(convos):
 
 @app.route('/')
 def index():
-    return send_from_directory('static', 'index.html')
+    return send_from_directory(WEB_ROOT, 'index.html')
+
+
+@app.route('/dashboard')
+@app.route('/dashboard/<path:_path>')
+def dashboard_app(_path=None):
+    """Serve the OpenHands-native single-page application."""
+    return send_from_directory(WEB_ROOT, 'index.html')
+
+
+@app.route('/api/dashboard/v1/health')
+def dashboard_health():
+    """Return secret-free adapter readiness and compatibility information."""
+    return jsonify(
+        {
+            "status": "ready" if dashboard_config.api_key else "configuration_required",
+            "config": dashboard_config.public_dict(),
+            "ui": "native" if WEB_DIST_DIR.exists() else "legacy-fallback",
+        }
+    )
+
+
+@app.route('/api/dashboard/v1/automations')
+def dashboard_automations():
+    """Return the normalized Automation Operations dashboard contract."""
+    force = request.args.get("refresh") == "true"
+    try:
+        return jsonify(automation_adapter.overview(force=force))
+    except AutomationAdapterError as exc:
+        return jsonify(
+            {
+                "error": "automation_source_unavailable",
+                "message": str(exc),
+                "source": dashboard_config.public_dict(),
+            }
+        ), 503
 
 @app.route('/api/stats')
 def get_stats():
@@ -924,4 +981,8 @@ def get_permissions_summary():
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=12000, debug=True)
+    app.run(
+        host=os.getenv("DASHBOARD_HOST", "127.0.0.1"),
+        port=int(os.getenv("DASHBOARD_PORT", "12000")),
+        debug=os.getenv("DASHBOARD_DEBUG", "").lower() == "true",
+    )

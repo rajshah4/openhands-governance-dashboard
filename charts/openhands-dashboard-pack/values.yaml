@@ -1,0 +1,39 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/rajshah4/openhands-governance-dashboard
+  tag: latest
+  pullPolicy: IfNotPresent
+
+openhands:
+  baseUrl: https://app.replicated.example.com
+  version: "0.24.0"
+  existingSecret: openhands-dashboard-pack
+  apiKeySecretKey: api-key
+
+service:
+  type: ClusterIP
+  port: 12000
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  readOnlyRootFilesystem: true
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

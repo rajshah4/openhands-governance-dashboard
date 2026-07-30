@@ -1,0 +1,9 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+conversations_cache.json
+web/node_modules
+web/dist
+screenshots
+tests

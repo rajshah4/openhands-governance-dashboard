@@ -1,6 +1,128 @@
-# OpenHands Governance Dashboard
+# OpenHands Enterprise Dashboard Pack
 
-A comprehensive governance and security monitoring dashboard for OpenHands AI agent conversations.
+An installable, OpenHands-native operations and governance dashboard for OpenHands Enterprise.
+
+> **Compatibility preview:** the new Automation Operations vertical slice targets
+> OpenHands Enterprise `0.24.0`. The original Overview, Operations, and Security
+> prototype remains available while it is migrated behind the normalized adapter.
+
+## Automation Operations MVP
+
+The first dashboard answers a narrow operational question: **which automations
+need attention right now?**
+
+- Fleet health: healthy, degraded, failing, running, paused, and never run
+- Exception-first morning review
+- Completion rate and observed run totals
+- Median and p95 duration
+- Trigger, schedule, source, model, and last-success context
+- Compact recent-activity history
+- Run investigation drawer with redacted failure categories
+- Direct links to related OpenHands conversations
+- Short-lived server-side cache to protect the Automation API
+- No prompts, model responses, session keys, or raw error details in the dashboard contract
+
+The customer-facing UI uses the OpenHands Enterprise visual language. Grafana
+exports can be added later for customers that want the same normalized metrics
+in an existing operations stack.
+
+## Architecture
+
+```text
+OpenHands Automation API
+          │ read only
+          ▼
+dashboard_pack/automation_adapter.py
+          │ normalized, redacted JSON
+          ▼
+React + TypeScript OpenHands-native UI
+```
+
+The legacy Flask routes are retained during migration. New product routes use
+the `/api/dashboard/v1/*` namespace.
+
+## Local development
+
+```bash
+cp .env.example .env
+# Edit OPENHANDS_BASE_URL and OPENHANDS_API_KEY.
+
+uv venv .venv
+uv pip install --python .venv/bin/python -r requirements.txt pytest
+
+cd web
+npm install
+npm run build
+cd ..
+
+set -a
+source .env
+set +a
+.venv/bin/python app.py
+```
+
+Open `http://127.0.0.1:12000`. A redacted UI-only preview is available at
+`http://127.0.0.1:12000/?demo=1`.
+
+### Verification
+
+```bash
+.venv/bin/python -m pytest -q
+cd web && npm run build
+```
+
+## Container
+
+```bash
+docker build -t openhands-dashboard-pack:dev .
+docker run --rm -p 12000:12000 \
+  -e OPENHANDS_BASE_URL="https://app.replicated.example.com" \
+  -e OPENHANDS_VERSION="0.24.0" \
+  -e OPENHANDS_API_KEY \
+  openhands-dashboard-pack:dev
+```
+
+## Helm
+
+Create the credential as a Kubernetes Secret; do not put it in `values.yaml`.
+
+```bash
+kubectl -n openhands-dashboards create secret generic openhands-dashboard-pack \
+  --from-literal=api-key="$OPENHANDS_API_KEY"
+
+helm upgrade --install openhands-dashboard-pack \
+  charts/openhands-dashboard-pack \
+  --namespace openhands-dashboards \
+  --create-namespace \
+  --set openhands.baseUrl="https://app.replicated.example.com" \
+  --set openhands.version="0.24.0"
+```
+
+Replicated Embedded Cluster administrators can obtain cluster access through
+the application shell, then install this chart as an adjacent workload.
+
+## Configuration
+
+| Variable | Required | Purpose |
+|---|---:|---|
+| `OPENHANDS_BASE_URL` | Yes | OpenHands Enterprise application URL |
+| `OPENHANDS_API_KEY` | Yes | Credential used only by the server-side read adapter |
+| `OPENHANDS_VERSION` | Recommended | Compatibility and support context |
+| `DASHBOARD_CACHE_TTL_SECONDS` | No | Automation response cache; default 60 seconds |
+| `DASHBOARD_REQUEST_TIMEOUT_SECONDS` | No | Upstream request timeout; default 20 seconds |
+| `DASHBOARD_CORS_ORIGINS` | No | Explicit origins for a separately hosted UI; same-origin is default |
+
+Use the least-privileged credential available. The current OpenHands API does
+not expose a dashboard-specific read-only scope, so production deployments
+should isolate the secret to this workload and restrict network access.
+
+## Current limitations
+
+- The adapter performs one bounded run-history request per automation.
+- “Silent” schedule detection awaits a supported next-run or schedule-state field.
+- The security prototype reports heuristic **signals**, not verified violations.
+- Organization, project cost, platform health, and security dashboards remain on the roadmap.
+- The Helm chart currently exposes a ClusterIP service; ingress and SSO integration are deployment-specific.
 
 ## Screenshots
 
@@ -112,7 +234,7 @@ Open http://localhost:12000 in your browser.
 | `GET /api/security/alerts` | Current alerts and anomalies |
 | `GET /api/governance/permissions` | Tool/permission usage summary |
 
-## Architecture
+## Legacy prototype architecture
 
 ```
 governance-dashboard/
