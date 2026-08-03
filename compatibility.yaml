@@ -1,9 +1,11 @@
 schema_version: 1
-pack_version: 0.2.0
+pack_version: 0.2.1
 targets:
-  - openhands_enterprise: "0.24.0"
+  - openhands_enterprise: "0.36.1"
+    previously_validated:
+      - "0.24.0"
     installer: "Replicated Embedded Cluster"
-    status: preview
+    status: validated_preview
     tested:
       automation_definitions_api: true
       automation_runs_api: true
@@ -15,6 +17,7 @@ targets:
       native_dashboard_ui: true
       helm_template: true
       live_install: false
+      external_vm_container: true
     dashboards:
       automation_operations: available
       usage_and_cost: available
@@ -25,7 +28,7 @@ targets:
     limitations:
       - No supported next-run field is available for deterministic silent-schedule detection.
       - Security signals are heuristic review indicators, not verified policy violations.
-      - The security view samples eight recent conversations because 0.24.0 exposes events per conversation.
+      - The security view samples eight recent conversations because events are exposed per conversation.
       - Contributor labels are anonymized because this pack does not expose user identifiers.
       - The current API credential is not scoped specifically to dashboard reads.
-      - Container build and live cluster install require environment-specific validation.
+      - Live in-cluster installation still requires environment-specific validation.

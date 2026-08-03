@@ -9,7 +9,7 @@ export const demoOverview: Overview = {
   source: {
     kind: "demo-fixture",
     base_url: "https://app.replicated.example.com",
-    openhands_version: "0.24.0",
+    openhands_version: "0.36.1",
     partial: false,
     unavailable_run_histories: 0
   },

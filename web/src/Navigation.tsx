@@ -42,7 +42,7 @@ export function Sidebar({ active }: { active: DashboardView }) {
       </nav>
       <div className="sidebar__footer">
         <span className="source-dot" />
-        <div><strong>Dashboard pack</strong><span>Enterprise 0.24 compatible</span></div>
+        <div><strong>Dashboard pack</strong><span>Enterprise 0.36 validated</span></div>
       </div>
     </aside>
   );
