@@ -533,8 +533,9 @@ class GovernanceAdapter:
                 return {**self._security_cache, "cache": {"hit": True}}
 
         conversations = self.conversations(force=force)
-        # Event reads are one call per conversation in 0.24.0. Keep the live
-        # review sample deliberately bounded so a dashboard refresh stays fast.
+        # Event reads are one call per conversation in supported Enterprise
+        # releases. Keep the live review sample deliberately bounded so a
+        # dashboard refresh stays fast.
         targets = conversations[:8]
         results: list[
             tuple[dict[str, Any], list[dict[str, Any]]] | None

@@ -6,7 +6,7 @@ def config() -> DashboardConfig:
     return DashboardConfig(
         openhands_base_url="https://openhands.example",
         api_key="not-a-real-key",
-        openhands_version="0.24.0",
+        openhands_version="0.36.1",
         request_timeout_seconds=1,
         cache_ttl_seconds=60,
         cors_origins=(),

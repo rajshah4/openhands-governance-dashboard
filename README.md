@@ -3,9 +3,10 @@
 An installable, OpenHands-native operations and governance dashboard for OpenHands Enterprise.
 
 > **Compatibility preview:** the dashboard pack is live-validated against
-> OpenHands Enterprise `0.24.0` on Replicated Embedded Cluster. The original
-> prototype routes remain available while consumers migrate to the normalized,
-> redacted `/api/dashboard/v1/*` contracts.
+> OpenHands Enterprise `0.36.1` on Replicated Embedded Cluster, with `0.24.0`
+> retained as the previously validated baseline. The original prototype routes
+> remain available while consumers migrate to the normalized, redacted
+> `/api/dashboard/v1/*` contracts.
 
 ## Dashboard pack
 
@@ -94,7 +95,7 @@ development flow above while building and evaluating dashboards.
 docker build -t openhands-dashboard-pack:dev .
 docker run --rm -p 12000:12000 \
   -e OPENHANDS_BASE_URL="https://app.replicated.example.com" \
-  -e OPENHANDS_VERSION="0.24.0" \
+  -e OPENHANDS_VERSION="0.36.1" \
   -e OPENHANDS_API_KEY \
   openhands-dashboard-pack:dev
 ```
@@ -112,7 +113,7 @@ helm upgrade --install openhands-dashboard-pack \
   --namespace openhands-dashboards \
   --create-namespace \
   --set openhands.baseUrl="https://app.replicated.example.com" \
-  --set openhands.version="0.24.0"
+  --set openhands.version="0.36.1"
 ```
 
 Replicated Embedded Cluster administrators can obtain cluster access through
@@ -138,7 +139,7 @@ should isolate the secret to this workload and restrict network access.
 - The adapter performs one bounded run-history request per automation.
 - “Silent” schedule detection awaits a supported next-run or schedule-state field.
 - The security dashboard reports heuristic **signals**, not verified violations.
-- Security review samples eight recent conversations to keep the 0.24.0
+- Security review samples eight recent conversations to keep the supported
   per-conversation event API within an interactive response time.
 - Contributor labels are anonymized; the current API contract does not expose
   a dashboard-specific identity-safe member dimension.
